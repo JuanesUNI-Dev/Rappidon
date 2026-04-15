@@ -26,12 +26,14 @@ interface Product {
 }
 
 /**
- * Interfaz de respuesta del API
+ * Interfaz de respuesta del API de pedidos
  */
-interface ApiResponse {
+interface OrderResponse {
   success: boolean;
-  data: Product[];
+  message: string;
+  order_id?: number;
   total?: number;
+  errors?: Record<string, string>;
 }
 
 /**
@@ -48,6 +50,9 @@ export default function DashboardPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [orderLoading, setOrderLoading] = useState<number | null>(null); // ID del producto que se está pidiendo
+  const [orderSuccess, setOrderSuccess] = useState<string | null>(null);
+  const [orderError, setOrderError] = useState<string | null>(null);
 
   /**
    * Verificar autenticación al cargar la página y obtener productos
@@ -114,6 +119,60 @@ export default function DashboardPage() {
     router.push('/login');
   };
 
+  /**
+   * Crear un pedido para un producto
+   */
+  const handleOrderProduct = async (productId: number) => {
+    if (!user) return;
+
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setOrderError('No tienes sesión activa. Inicia sesión nuevamente.');
+      setTimeout(() => setOrderError(null), 5000);
+      return;
+    }
+
+    try {
+      setOrderLoading(productId);
+      setOrderError(null);
+      setOrderSuccess(null);
+
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          productos: [
+            {
+              product_id: productId,
+              cantidad: 1
+            }
+          ]
+        }),
+      });
+
+      const data: OrderResponse = await response.json();
+
+      if (data.success) {
+        setOrderSuccess(`¡Pedido creado! ID: ${data.order_id}, Total: $${data.total}`);
+        // Limpiar el mensaje después de 5 segundos
+        setTimeout(() => setOrderSuccess(null), 5000);
+      } else {
+        setOrderError(data.message || 'Error al crear el pedido');
+        // Limpiar el mensaje después de 5 segundos
+        setTimeout(() => setOrderError(null), 5000);
+      }
+    } catch (err) {
+      console.error('Error creating order:', err);
+      setOrderError('Error al crear el pedido. Intenta nuevamente.');
+      setTimeout(() => setOrderError(null), 5000);
+    } finally {
+      setOrderLoading(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
@@ -176,6 +235,20 @@ export default function DashboardPage() {
           </div>
         )}
 
+        {/* Order Success Message */}
+        {orderSuccess && (
+          <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+            <p className="text-green-800 text-sm">✅ {orderSuccess}</p>
+          </div>
+        )}
+
+        {/* Order Error Message */}
+        {orderError && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-red-800 text-sm">❌ {orderError}</p>
+          </div>
+        )}
+
         {/* Sección de Productos */}
         <div>
           <h2 className="text-lg font-bold text-gray-900 mb-4">Los más populares</h2>
@@ -218,8 +291,22 @@ export default function DashboardPage() {
                       <span className="font-bold text-gray-900 text-lg">
                         ${product.precio}
                       </span>
-                      <button className="bg-blue-500 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-blue-600 transition-colors">
-                        +
+                      <button
+                        onClick={() => handleOrderProduct(product.id)}
+                        disabled={orderLoading === product.id}
+                        className="bg-blue-500 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-blue-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-1"
+                      >
+                        {orderLoading === product.id ? (
+                          <>
+                            <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin" />
+                            <span>Procesando...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>+</span>
+                            <span>Pedir</span>
+                          </>
+                        )}
                       </button>
                     </div>
                   </div>

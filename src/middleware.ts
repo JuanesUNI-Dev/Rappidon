@@ -11,7 +11,7 @@ import { createAuthMiddleware } from '@/middleware/auth';
 const PROTECTED_ROUTES = [
   '/api/user',
   '/api/profile',
-  '/api/orders',
+  // '/api/orders', // Removido - usa autenticación JWT directa
   // Agrega más rutas según sea necesario
 ];
 

@@ -1,0 +1,82 @@
+### Crear Pedido - Caso Éxito
+POST http://localhost:3000/api/orders
+Content-Type: application/json
+
+{
+  "user_id": 1,
+  "productos": [
+    {
+      "product_id": 1,
+      "cantidad": 2
+    },
+    {
+      "product_id": 2,
+      "cantidad": 1
+    }
+  ]
+}
+
+### Crear Pedido - Usuario no existe
+POST http://localhost:3000/api/orders
+Content-Type: application/json
+
+{
+  "user_id": 999,
+  "productos": [
+    {
+      "product_id": 1,
+      "cantidad": 1
+    }
+  ]
+}
+
+### Crear Pedido - Producto no existe
+POST http://localhost:3000/api/orders
+Content-Type: application/json
+
+{
+  "user_id": 1,
+  "productos": [
+    {
+      "product_id": 999,
+      "cantidad": 1
+    }
+  ]
+}
+
+### Crear Pedido - Cantidad inválida
+POST http://localhost:3000/api/orders
+Content-Type: application/json
+
+{
+  "user_id": 1,
+  "productos": [
+    {
+      "product_id": 1,
+      "cantidad": 0
+    }
+  ]
+}
+
+### Crear Pedido - Sin productos
+POST http://localhost:3000/api/orders
+Content-Type: application/json
+
+{
+  "user_id": 1,
+  "productos": []
+}
+
+### Crear Pedido - Datos inválidos
+POST http://localhost:3000/api/orders
+Content-Type: application/json
+
+{
+  "user_id": "invalid",
+  "productos": [
+    {
+      "product_id": "invalid",
+      "cantidad": "invalid"
+    }
+  ]
+}

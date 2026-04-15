@@ -120,3 +120,46 @@ export function validateProductInput(
 
   return Object.keys(errors).length > 0 ? errors : null;
 }
+
+/**
+ * Validar campos de creación de pedidos
+ */
+export interface OrderValidationErrors {
+  user_id?: string;
+  productos?: string;
+  general?: string;
+}
+
+export function validateOrderInput(
+  user_id: number,
+  productos: { product_id: number; cantidad: number }[]
+): OrderValidationErrors | null {
+  const errors: OrderValidationErrors = {};
+
+  // Validar user_id
+  if (!user_id || user_id <= 0 || !Number.isInteger(user_id)) {
+    errors.user_id = 'El ID de usuario debe ser un número entero positivo';
+  }
+
+  // Validar productos
+  if (!productos || !Array.isArray(productos) || productos.length === 0) {
+    errors.productos = 'Debe incluir al menos un producto';
+  } else {
+    // Validar cada producto
+    for (let i = 0; i < productos.length; i++) {
+      const producto = productos[i];
+
+      if (!producto.product_id || producto.product_id <= 0 || !Number.isInteger(producto.product_id)) {
+        errors.productos = `El producto ${i + 1} debe tener un ID válido`;
+        break;
+      }
+
+      if (!producto.cantidad || producto.cantidad <= 0 || !Number.isInteger(producto.cantidad)) {
+        errors.productos = `El producto ${i + 1} debe tener una cantidad mayor a 0`;
+        break;
+      }
+    }
+  }
+
+  return Object.keys(errors).length > 0 ? errors : null;
+}
