@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyJWT } from '@/lib/auth';
+import { verifyJWTEdge } from '@/lib/jwt-edge';
 
 /**
  * Middleware para verificar autenticación en rutas protegidas
+ * 
+ * Usa `jose` (Edge-compatible) en vez de `jsonwebtoken` + `bcrypt`
+ * porque el middleware de Next.js corre en Edge Runtime.
  * 
  * Uso en route.ts:
  * 
@@ -47,8 +50,8 @@ export function withAuth(
 
       const token = parts[1];
 
-      // Verificar el token
-      const decoded = verifyJWT(token);
+      // Verificar el token (async con jose)
+      const decoded = await verifyJWTEdge(token);
 
       if (!decoded) {
         return NextResponse.json(
@@ -105,7 +108,7 @@ export function createAuthMiddleware(protectedRoutes: string[]) {
       );
     }
 
-    // Extraer y verificar el token
+    // Extraer y verificar el token (async con jose)
     const parts = authHeader.split(' ');
     if (parts.length !== 2 || parts[0] !== 'Bearer') {
       return NextResponse.json(
@@ -118,7 +121,7 @@ export function createAuthMiddleware(protectedRoutes: string[]) {
     }
 
     const token = parts[1];
-    const decoded = verifyJWT(token);
+    const decoded = await verifyJWTEdge(token);
 
     if (!decoded) {
       return NextResponse.json(

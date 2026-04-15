@@ -55,14 +55,17 @@ export async function comparePassword(
  * Generar JWT token
  */
 export function generateJWT(user: JWTPayload): string {
-  if (!process.env.JWT_SECRET) {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
     throw new Error('JWT_SECRET is not defined');
   }
 
   try {
-    const token = jwt.sign(user, process.env.JWT_SECRET, {
-      expiresIn: process.env.JWT_EXPIRE || '24h',
-    });
+    const token = jwt.sign(
+      user as object,
+      secret as jwt.Secret,
+      { expiresIn: process.env.JWT_EXPIRE || '24h' } as jwt.SignOptions
+    );
     return token;
   } catch (error) {
     console.error('Error generating JWT:', error);

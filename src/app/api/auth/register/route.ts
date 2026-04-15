@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
       const response: AuthResponse = {
         success: false,
         message: 'Validación fallida',
-        errors: validationErrors,
+        errors: validationErrors as Record<string, string>,
       };
       return NextResponse.json(response, { status: 400 });
     }

@@ -82,16 +82,23 @@ function getConnectionConfig(): ConnectionConfig {
   } as ConnectionConfig;
 }
 
-// Crear pool de conexiones
-const config = getConnectionConfig();
-const pool = mysql.createPool(config);
+// Lazy initialization del pool — se crea en el primer uso
+let pool: mysql.Pool | null = null;
+
+function getPool(): mysql.Pool {
+  if (!pool) {
+    const config = getConnectionConfig();
+    pool = mysql.createPool(config);
+  }
+  return pool;
+}
 
 /**
  * Obtener una conexión del pool
  */
 export async function getConnection() {
   try {
-    const connection = await pool.getConnection();
+    const connection = await getPool().getConnection();
     return connection;
   } catch (error) {
     console.error('Database connection error:', error);
@@ -152,8 +159,10 @@ export async function queryInsert(
  * Cerrar todas las conexiones del pool
  */
 export async function closePool() {
+  if (!pool) return; // Si nunca se inicializó, no hay nada que cerrar
   try {
     await pool.end();
+    pool = null; // Resetear para permitir reconexión si es necesario
     console.log('Database pool closed');
   } catch (error) {
     console.error('Error closing database pool:', error);
@@ -161,4 +170,4 @@ export async function closePool() {
   }
 }
 
-export default pool;
+export default getPool;
