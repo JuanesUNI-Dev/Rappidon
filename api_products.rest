@@ -1,5 +1,5 @@
 ### Variables
-@baseUrl = http://localhost:3000
+@baseUrl = DATABASE_URL
 @contentType = application/json
 
 ###

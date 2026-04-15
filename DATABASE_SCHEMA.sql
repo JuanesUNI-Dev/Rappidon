@@ -13,6 +13,16 @@ CREATE TABLE IF NOT EXISTS usuarios (
   INDEX idx_correo (correo)
 );
 
+
+CREATE TABLE products (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(255),
+  precio DECIMAL(10,2),
+  descripcion TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  imagen_url VARCHAR(500)
+);
+
 /**
  * Opcional: Crear tabla para refresh tokens (para implementación futura)
  */

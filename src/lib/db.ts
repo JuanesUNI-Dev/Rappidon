@@ -64,7 +64,6 @@ function getConnectionConfig(): ConnectionConfig {
       ssl: parsed.ssl || (process.env.NODE_ENV === 'production' ? true : false),
       // Keep-alive para conexiones de larga duración en serverless
       enableKeepAlive: true,
-      keepAliveInitialDelayMs: 0,
     } as ConnectionConfig;
   }
   

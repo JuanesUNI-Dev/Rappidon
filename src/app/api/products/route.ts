@@ -26,8 +26,7 @@ export async function GET(request: NextRequest) {
 
     // Obtener productos con paginación
     const products = await query<Product>(
-      'SELECT id, nombre, precio, descripcion, imagen_url, created_at FROM products ORDER BY created_at DESC LIMIT ? OFFSET ?',
-      [finalLimit, finalOffset]
+      `SELECT id, nombre, precio, descripcion, created_at, imagen_url FROM products ORDER BY created_at DESC LIMIT ${finalLimit} OFFSET ${finalOffset}`
     );
 
     const response: ProductsListResponse = {
