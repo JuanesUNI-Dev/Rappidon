@@ -1,0 +1,29 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": ".next",
+  "installCommand": "npm install",
+  "framework": "nextjs",
+  "nodeVersion": "18.x",
+  "regions": ["sfo1"],
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "env": [
+    "DATABASE_URL",
+    "JWT_SECRET",
+    "JWT_EXPIRE",
+    "NODE_ENV",
+    "NEXT_PUBLIC_API_URL"
+  ],
+  "functions": {
+    "src/app/api/**": {
+      "maxDuration": 30,
+      "memory": 1024
+    }
+  },
+  "deploymentNotifications": [
+    {
+      "channels": ["slack"],
+      "text": "Rappidon deployed to production"
+    }
+  ]
+}

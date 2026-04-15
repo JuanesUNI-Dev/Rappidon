@@ -10,19 +10,81 @@ interface ConnectionConfig {
   waitForConnections: boolean;
   connectionLimit: number;
   queueLimit: number;
+  enableKeepAlive?: boolean;
+  keepAliveInitialDelayMs?: number;
+  ssl?: boolean | any;
+}
+
+/**
+ * Parsear DATABASE_URL en formato: mysql://user:password@host:port/database
+ * Soporta URL de Railway y formato estándar MySQL
+ */
+function parseDatabaseUrl(url: string): Partial<ConnectionConfig> {
+  try {
+    const dbUrl = new URL(url);
+    
+    return {
+      host: dbUrl.hostname || 'localhost',
+      port: dbUrl.port ? Number(dbUrl.port) : 3306,
+      user: decodeURIComponent(dbUrl.username || 'root'),
+      password: decodeURIComponent(dbUrl.password || ''),
+      database: dbUrl.pathname?.substring(1) || 'rappidon',
+      ssl: dbUrl.searchParams.get('ssl') === 'true' ? true : undefined,
+    };
+  } catch (error) {
+    console.error('Error parsing DATABASE_URL:', error);
+    throw new Error('Invalid DATABASE_URL format');
+  }
+}
+
+/**
+ * Obtener configuración de conexión desde variable de entorno
+ * Prioridad:
+ * 1. DATABASE_URL (Railway/Producción)
+ * 2. Variables individuales (Desarrollo local)
+ */
+function getConnectionConfig(): ConnectionConfig {
+  const databaseUrl = process.env.DATABASE_URL;
+  
+  if (databaseUrl) {
+    // Usar DATABASE_URL si está disponible (Railway/Producción)
+    const parsed = parseDatabaseUrl(databaseUrl);
+    
+    return {
+      host: parsed.host || 'localhost',
+      port: parsed.port || 3306,
+      user: parsed.user || 'root',
+      password: parsed.password || '',
+      database: parsed.database || 'rappidon',
+      waitForConnections: true,
+      // En serverless: reducir connectionLimit
+      connectionLimit: process.env.NODE_ENV === 'production' ? 2 : 10,
+      queueLimit: 0,
+      // Soporte para SSL (Railway usa SSL para conexiones remotas)
+      ssl: parsed.ssl || (process.env.NODE_ENV === 'production' ? true : false),
+      // Keep-alive para conexiones de larga duración en serverless
+      enableKeepAlive: true,
+      keepAliveInitialDelayMs: 0,
+    } as ConnectionConfig;
+  }
+  
+  // Usar variables individuales (Desarrollo local)
+  return {
+    host: process.env.DB_HOST || 'localhost',
+    port: Number(process.env.DB_PORT) || 3306,
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '',
+    database: process.env.DB_NAME || 'rappidon',
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0,
+    enableKeepAlive: false,
+  } as ConnectionConfig;
 }
 
 // Crear pool de conexiones
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT) || 3306,
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME || 'rappidon',
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-} as ConnectionConfig);
+const config = getConnectionConfig();
+const pool = mysql.createPool(config);
 
 /**
  * Obtener una conexión del pool

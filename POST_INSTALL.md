@@ -390,23 +390,36 @@ Antes de considerar "completado", verifica:
 
 ## 🚀 LOS SIGUIENTES PASOS
 
+### INMEDIATO - Despliegue a Producción (Vercel + Railway):
+1. ⭐ **[EXPRESS_DEPLOYMENT.md](EXPRESS_DEPLOYMENT.md)** - Despliegue en 15 minutos
+2. ⭐ **[DEPLOYMENT_VERCEL_RAILWAY.md](DEPLOYMENT_VERCEL_RAILWAY.md)** - Guía detallada
+3. **[PRE_DEPLOYMENT_CHECKLIST.md](PRE_DEPLOYMENT_CHECKLIST.md)** - Checklist de validación
+4. **[SERVERLESS_CONSIDERATIONS.md](SERVERLESS_CONSIDERATIONS.md)** - Optimizaciones serverless
+
+**Nota:** Ahora `src/lib/db.ts` soporta automáticamente:
+- Variables locales (`DB_HOST`, `DB_PORT`, etc.) en desarrollo
+- `DATABASE_URL` en producción con Railway ✅
+
 ### Corto plazo (1-2 semanas):
 1. Crear página de registro con React
 2. Crear página de login con React
 3. Agregar manejo de errores en UI
 4. Guardar token en localStorage
+5. Implementar logout
 
 ### Mediano plazo (1-2 meses):
 1. Refresh tokens
 2. Email de verificación
 3. Password reset
 4. Rate limiting
+5. Monitoreo en Vercel/Railway
 
 ### Largo plazo (>2 meses):
 1. 2FA (Two-Factor Auth)
 2. Social login (Google, GitHub)
 3. CORS configuration
 4. Audit logging
+5. Advanced security features
 
 ---
 
