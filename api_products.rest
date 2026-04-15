@@ -1,0 +1,107 @@
+### Variables
+@baseUrl = http://localhost:3000
+@contentType = application/json
+
+###
+### PRODUCTOS - ENDPOINTS
+###
+
+### 1. GET - Listar todos los productos
+GET {{baseUrl}}/api/products
+
+### 2. GET - Listar productos con paginación (primeros 10)
+GET {{baseUrl}}/api/products?limit=10&offset=0
+
+### 3. GET - Listar productos con límite 5
+GET {{baseUrl}}/api/products?limit=5&offset=0
+
+###
+### POST - Crear un nuevo producto
+POST {{baseUrl}}/api/products
+Content-Type: {{contentType}}
+
+{
+  "nombre": "Hamburguesa Clásica",
+  "precio": 12.50,
+  "descripcion": "Deliciosa hamburguesa con carne, lechuga, tomate y queso derretido",
+  "imagen_url": "https://example.com/hamburguesa.jpg"
+}
+
+###
+### POST - Crear Pizza Margherita
+POST {{baseUrl}}/api/products
+Content-Type: {{contentType}}
+
+{
+  "nombre": "Pizza Margherita",
+  "precio": 15.99,
+  "descripcion": "Pizza tradicional italiana con tomate fresco, mozzarella y albahaca",
+  "imagen_url": "https://example.com/pizza.jpg"
+}
+
+###
+### POST - Crear Ensalada César
+POST {{baseUrl}}/api/products
+Content-Type: {{contentType}}
+
+{
+  "nombre": "Ensalada César",
+  "precio": 8.50,
+  "descripcion": "Ensalada fresca con lechuga romana, croutons crujientes y aderezo César",
+  "imagen_url": "https://example.com/ensalada.jpg"
+}
+
+###
+### POST - Crear Pasta Alfredo
+POST {{baseUrl}}/api/products
+Content-Type: {{contentType}}
+
+{
+  "nombre": "Pasta Alfredo",
+  "precio": 11.99,
+  "descripcion": "Deliciosa pasta con salsa cremosa de queso parmesano y pollo",
+  "imagen_url": "https://example.com/pasta.jpg"
+}
+
+###
+### POST - Test: Validar nombre faltante (debe fallar)
+POST {{baseUrl}}/api/products
+Content-Type: {{contentType}}
+
+{
+  "precio": 10,
+  "descripcion": "Producto sin nombre válido"
+}
+
+###
+### POST - Test: Validar precio inválido (debe fallar)
+POST {{baseUrl}}/api/products
+Content-Type: {{contentType}}
+
+{
+  "nombre": "Producto Test",
+  "precio": -5,
+  "descripcion": "Producto con precio negativo"
+}
+
+###
+### POST - Test: Validar descripción muy corta (debe fallar)
+POST {{baseUrl}}/api/products
+Content-Type: {{contentType}}
+
+{
+  "nombre": "Test",
+  "precio": 5.99,
+  "descripcion": "Corta"
+}
+
+###
+### POST - Crear sin imagen_url (opcional)
+POST {{baseUrl}}/api/products
+Content-Type: {{contentType}}
+
+{
+  "nombre": "Bebida Gaseosa",
+  "precio": 2.99,
+  "descripcion": "Bebida gaseosa fría refrescante en vaso de 500ml"
+}

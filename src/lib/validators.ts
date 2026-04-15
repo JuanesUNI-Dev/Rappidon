@@ -75,3 +75,48 @@ export function validateLoginInput(
 
   return Object.keys(errors).length > 0 ? errors : null;
 }
+
+/**
+ * Validar campos de creación de productos
+ */
+export interface ProductValidationErrors {
+  nombre?: string;
+  precio?: string;
+  descripcion?: string;
+  imagen_url?: string;
+}
+
+export function validateProductInput(
+  nombre: string,
+  precio: number | string,
+  descripcion: string,
+  imagen_url?: string
+): ProductValidationErrors | null {
+  const errors: ProductValidationErrors = {};
+
+  // Validar nombre
+  if (!nombre || nombre.trim().length < 3) {
+    errors.nombre = 'El nombre debe tener al menos 3 caracteres';
+  }
+
+  // Validar precio
+  const precioNum = typeof precio === 'string' ? parseFloat(precio) : precio;
+  if (!precioNum || precioNum <= 0 || isNaN(precioNum)) {
+    errors.precio = 'El precio debe ser un número mayor a 0';
+  }
+
+  // Validar descripción
+  if (!descripcion || descripcion.trim().length < 5) {
+    errors.descripcion = 'La descripción debe tener al menos 5 caracteres';
+  }
+
+  // Validar imagen_url si se proporciona
+  if (imagen_url && imagen_url.trim().length > 0) {
+    const urlRegex = /^https?:\/\/.+/;
+    if (!urlRegex.test(imagen_url)) {
+      errors.imagen_url = 'La URL debe comenzar con http:// o https://';
+    }
+  }
+
+  return Object.keys(errors).length > 0 ? errors : null;
+}
