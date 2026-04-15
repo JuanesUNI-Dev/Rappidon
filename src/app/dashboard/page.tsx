@@ -26,6 +26,15 @@ interface Product {
 }
 
 /**
+ * Interfaz de ítem del pedido
+ */
+interface OrderItem {
+  productId: number;
+  quantity: number;
+  price: number;
+}
+
+/**
  * Interfaz de respuesta del API de pedidos
  */
 interface OrderResponse {
@@ -53,6 +62,13 @@ export default function DashboardPage() {
   const [orderLoading, setOrderLoading] = useState<number | null>(null); // ID del producto que se está pidiendo
   const [orderSuccess, setOrderSuccess] = useState<string | null>(null);
   const [orderError, setOrderError] = useState<string | null>(null);
+
+  // Estado para el modal y pedido
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [quantity, setQuantity] = useState(1);
+  const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
+  const [total, setTotal] = useState(0);
 
   /**
    * Verificar autenticación al cargar la página y obtener productos
@@ -120,10 +136,59 @@ export default function DashboardPage() {
   };
 
   /**
-   * Crear un pedido para un producto
+   * Abrir modal para un producto
    */
-  const handleOrderProduct = async (productId: number) => {
-    if (!user) return;
+  const openModal = (product: Product) => {
+    setSelectedProduct(product);
+    setQuantity(1);
+    setIsModalOpen(true);
+  };
+
+  /**
+   * Cerrar modal
+   */
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setSelectedProduct(null);
+    setQuantity(1);
+  };
+
+  /**
+   * Aumentar cantidad
+   */
+  const increaseQuantity = () => {
+    setQuantity(prev => prev + 1);
+  };
+
+  /**
+   * Disminuir cantidad
+   */
+  const decreaseQuantity = () => {
+    setQuantity(prev => Math.max(1, prev - 1));
+  };
+
+  /**
+   * Agregar producto al pedido
+   */
+  const addToOrder = () => {
+    if (!selectedProduct) return;
+
+    const newItem: OrderItem = {
+      productId: selectedProduct.id,
+      quantity,
+      price: selectedProduct.precio
+    };
+
+    setOrderItems(prev => [...prev, newItem]);
+    setTotal(prev => prev + (selectedProduct.precio * quantity));
+    closeModal();
+  };
+
+  /**
+   * Confirmar y enviar el pedido completo
+   */
+  const confirmOrder = async () => {
+    if (!user || orderItems.length === 0) return;
 
     const token = localStorage.getItem('token');
     if (!token) {
@@ -133,7 +198,7 @@ export default function DashboardPage() {
     }
 
     try {
-      setOrderLoading(productId);
+      setOrderLoading(-1);
       setOrderError(null);
       setOrderSuccess(null);
 
@@ -144,12 +209,11 @@ export default function DashboardPage() {
           'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
-          productos: [
-            {
-              product_id: productId,
-              cantidad: 1
-            }
-          ]
+          user_id: user.id,
+          productos: orderItems.map(item => ({
+            product_id: item.productId,
+            cantidad: item.quantity
+          }))
         }),
       });
 
@@ -157,11 +221,11 @@ export default function DashboardPage() {
 
       if (data.success) {
         setOrderSuccess(`¡Pedido creado! ID: ${data.order_id}, Total: $${data.total}`);
-        // Limpiar el mensaje después de 5 segundos
+        setOrderItems([]);
+        setTotal(0);
         setTimeout(() => setOrderSuccess(null), 5000);
       } else {
         setOrderError(data.message || 'Error al crear el pedido');
-        // Limpiar el mensaje después de 5 segundos
         setTimeout(() => setOrderError(null), 5000);
       }
     } catch (err) {
@@ -188,6 +252,9 @@ export default function DashboardPage() {
     return null; // La redirección se maneja en el useEffect
   }
 
+  // Calcular total de items en el pedido
+  const totalItems = orderItems.reduce((sum, item) => sum + item.quantity, 0);
+
   return (
     <div className="min-h-screen bg-white">
       {/* Header - Estilo Rappi */}
@@ -197,12 +264,26 @@ export default function DashboardPage() {
             <h1 className="text-2xl font-bold text-gray-900">🍔 Rappidon</h1>
             <p className="text-xs text-gray-500">Bienvenido, {user.nombre}</p>
           </div>
-          <button
-            onClick={handleLogout}
-            className="px-3 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors font-medium text-sm"
-          >
-            Logout
-          </button>
+          <div className="flex items-center gap-4">
+            {totalItems > 0 && (
+              <div className="flex items-center gap-2 text-sm">
+                <span>🛒 {totalItems} productos - Total: ${total.toFixed(2)}</span>
+                <button
+                  onClick={confirmOrder}
+                  disabled={orderLoading === -1}
+                  className="px-3 py-1 bg-green-500 text-white rounded-lg text-xs font-semibold hover:bg-green-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+                >
+                  {orderLoading === -1 ? 'Procesando...' : 'Confirmar Pedido'}
+                </button>
+              </div>
+            )}
+            <button
+              onClick={handleLogout}
+              className="px-3 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors font-medium text-sm"
+            >
+              Logout
+            </button>
+          </div>
         </div>
       </header>
 
@@ -292,21 +373,11 @@ export default function DashboardPage() {
                         ${product.precio}
                       </span>
                       <button
-                        onClick={() => handleOrderProduct(product.id)}
-                        disabled={orderLoading === product.id}
-                        className="bg-blue-500 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-blue-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-1"
+                        onClick={() => openModal(product)}
+                        className="bg-blue-500 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-blue-600 transition-colors flex items-center gap-1"
                       >
-                        {orderLoading === product.id ? (
-                          <>
-                            <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin" />
-                            <span>Procesando...</span>
-                          </>
-                        ) : (
-                          <>
-                            <span>+</span>
-                            <span>Pedir</span>
-                          </>
-                        )}
+                        <span>+</span>
+                        <span>Pedir</span>
                       </button>
                     </div>
                   </div>
@@ -323,6 +394,81 @@ export default function DashboardPage() {
           </p>
         </div>
       </main>
+
+      {/* Modal para agregar producto al pedido */}
+      {isModalOpen && selectedProduct && (
+        <div className="fixed inset-0 bg-black opacity-95 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+            <h3 className="text-lg font-bold text-gray-900 mb-4">{selectedProduct.nombre}</h3>
+
+            {/* Imagen del producto */}
+            <div className="mb-4">
+              {selectedProduct.imagen_url ? (
+                <img
+                  src={selectedProduct.imagen_url}
+                  alt={selectedProduct.nombre}
+                  className="w-full h-32 object-cover rounded-lg"
+                />
+              ) : (
+                <div className="w-full h-32 bg-gray-200 flex items-center justify-center text-4xl rounded-lg">
+                  🍔
+                </div>
+              )}
+            </div>
+
+            {/* Precio unitario */}
+            <p className="text-sm text-gray-600 mb-2">Precio unitario: ${selectedProduct.precio}</p>
+
+            {/* Selector de cantidad */}
+            <div className="flex items-center justify-between mb-4">
+              <span className="text-sm font-medium text-gray-700">Cantidad:</span>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={decreaseQuantity}
+                  className="w-8 h-8 bg-gray-200 text-gray-700 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors"
+                >
+                  -
+                </button>
+                <span className="text-lg font-semibold min-w-[2rem] text-center">{quantity}</span>
+                <button
+                  onClick={increaseQuantity}
+                  className="w-8 h-8 bg-gray-200 text-gray-700 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            {/* Total del producto actual */}
+            <div className="text-right mb-6">
+              <p className="text-lg font-bold text-gray-900">Total: ${(selectedProduct.precio * quantity).toFixed(2)}</p>
+            </div>
+
+            {/* Botones de acción */}
+            <div className="flex gap-2">
+              <button
+                onClick={addToOrder}
+                className="flex-1 bg-blue-500 text-white py-3 rounded-lg font-semibold hover:bg-blue-600 transition-colors"
+              >
+                Agregar al pedido
+              </button>
+              <button
+                onClick={confirmOrder}
+                disabled={orderItems.length === 0 || orderLoading === -1}
+                className="flex-1 bg-green-500 text-white py-3 rounded-lg font-semibold hover:bg-green-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+              >
+                {orderLoading === -1 ? 'Procesando...' : 'Confirmar pedido'}
+              </button>
+              <button
+                onClick={closeModal}
+                className="flex-1 bg-gray-500 text-white py-3 rounded-lg font-semibold hover:bg-gray-600 transition-colors"
+              >
+                Seguir agregando
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
